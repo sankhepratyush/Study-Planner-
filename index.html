@@ -1,0 +1,785 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="color-scheme" content="light only">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Study Desk – Personal Study Planner</title>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+<style>
+  /* ================= Colours & fonts ================= */
+  :root {
+    color-scheme: light only;
+    --bg: #f3f0e8;          /* warm paper */
+    --card: #fffdf9;
+    --ink: #22302b;         /* deep green-black text */
+    --muted: #6f7a74;
+    --line: #e4dfd3;
+    --sage: #3f7d64;        /* main green */
+    --sage-soft: #dcebe2;
+    --peach: #f08a5d;       /* break colour */
+    --peach-soft: #fde4d7;
+    --sky: #5b8def;
+    --radius: 22px;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--ink);
+    font-family: "Plus Jakarta Sans", system-ui, sans-serif;
+  }
+  h1, h2, .big-time, .count-num { font-family: "Fraunces", Georgia, serif; }
+  input, select, button, textarea { font: inherit; color: var(--ink); }
+  input, select { -webkit-text-fill-color: var(--ink); }
+
+  .wrap { max-width: 1100px; margin: 0 auto; padding: 20px 16px 48px; }
+
+  /* ================= Header ================= */
+  header { display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-end; justify-content: space-between; margin-bottom: 20px; }
+  .hello small { color: var(--muted); font-weight: 600; font-size: 14px; }
+  .hello h1 { margin: 4px 0 0; font-size: clamp(28px, 5vw, 42px); line-height: 1.05; letter-spacing: -.5px; }
+  .hello h1 input {
+    border: 0; background: transparent; font: inherit; color: var(--sage); -webkit-text-fill-color: var(--sage);
+    width: 7ch; padding: 0; border-bottom: 3px dotted #b9cfc3;
+  }
+  .hello h1 input:focus { outline: none; border-bottom-color: var(--sage); }
+  .countdown {
+    background: var(--ink); color: #f3f0e8; border-radius: 18px; padding: 12px 16px;
+    display: flex; align-items: center; gap: 14px;
+  }
+  .count-num { font-size: 34px; font-weight: 800; line-height: 1; }
+  .countdown .lbl { font-size: 12px; opacity: .8; }
+  .countdown input {
+    background: transparent; border: 1px solid #55625c; border-radius: 8px; color: #f3f0e8;
+    -webkit-text-fill-color: #f3f0e8; padding: 3px 6px; font-size: 12px; color-scheme: dark;
+  }
+
+  /* ================= Cards / layout ================= */
+  .grid-top { display: grid; grid-template-columns: 380px 1fr; gap: 18px; margin-bottom: 18px; }
+  @media (max-width: 820px) { .grid-top { grid-template-columns: 1fr; } }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 20px; box-shadow: 0 1px 0 #fff inset, 0 8px 24px -14px rgba(34,48,43,.25); }
+  .card h2 { margin: 0; font-size: 22px; }
+  .card-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 14px; }
+  .sub { color: var(--muted); font-size: 13px; }
+
+  button { cursor: pointer; border: 0; }
+  .btn { padding: 11px 18px; border-radius: 999px; font-weight: 700; font-size: 15px; transition: transform .1s, filter .15s; }
+  .btn:active { transform: scale(.96); }
+  .btn.primary { background: var(--sage); color: white; }
+  .btn.soft { background: var(--sage-soft); color: var(--sage); }
+  .btn.plain { background: transparent; color: var(--muted); }
+  .btn:hover { filter: brightness(1.05); }
+
+  /* ================= Pomodoro timer ================= */
+  .timer { text-align: center; transition: background .4s; }
+  .timer.break { background: #fff8f3; }
+  .modes { display: inline-flex; background: var(--bg); border-radius: 999px; padding: 4px; gap: 2px; margin-bottom: 18px; }
+  .modes button { background: transparent; padding: 8px 12px; border-radius: 999px; font-size: 13px; font-weight: 700; color: var(--muted); }
+  .modes button.on { background: var(--card); color: var(--ink); box-shadow: 0 2px 6px rgba(0,0,0,.08); }
+  .ring { position: relative; width: 230px; height: 230px; margin: 0 auto 16px; }
+  .ring svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+  .ring .track { stroke: var(--line); }
+  .ring .bar { stroke: var(--sage); stroke-linecap: round; transition: stroke-dashoffset .5s linear, stroke .4s; }
+  .timer.break .ring .bar { stroke: var(--peach); }
+  .ring-text { position: absolute; inset: 0; display: grid; place-content: center; }
+  .big-time { font-size: 58px; font-weight: 800; letter-spacing: -1px; line-height: 1; font-variant-numeric: tabular-nums; }
+  .ring-text .state { font-size: 13px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 1.5px; margin-top: 6px; }
+  .timer-btns { display: flex; justify-content: center; gap: 8px; }
+  .timer-btns .primary { min-width: 120px; }
+  .timer.break .btn.primary { background: var(--peach); }
+  .dots { display: flex; justify-content: center; gap: 7px; margin-top: 16px; }
+  .dot { width: 12px; height: 12px; border-radius: 50%; background: var(--line); }
+  .dot.done { background: var(--sage); }
+  .focus-total { font-size: 13px; color: var(--muted); margin-top: 8px; }
+
+  /* ================= To-do list ================= */
+  .add-row { display: flex; gap: 8px; margin-bottom: 12px; }
+  .add-row input { flex: 1; min-width: 0; }
+  .add-row input, .add-row select {
+    padding: 11px 14px; border: 1px solid var(--line); border-radius: 14px; background: white; font-size: 15px;
+  }
+  .add-row input:focus, .add-row select:focus { outline: 2px solid var(--sage-soft); border-color: var(--sage); }
+  .add-row .btn { padding: 11px 16px; }
+  @media (max-width: 520px) { .add-row { flex-wrap: wrap; } .add-row input { flex-basis: 100%; } .add-row select { flex: 1; } }
+
+  .progress { height: 8px; background: var(--bg); border-radius: 99px; overflow: hidden; margin: 6px 0 12px; }
+  .progress div { height: 100%; width: 0; background: var(--sage); border-radius: 99px; transition: width .4s; }
+  .filters { display: flex; gap: 6px; margin-bottom: 8px; flex-wrap: wrap; }
+  .filters button { background: transparent; border: 1px solid var(--line); padding: 5px 12px; border-radius: 99px; font-size: 13px; font-weight: 600; color: var(--muted); }
+  .filters button.on { background: var(--ink); border-color: var(--ink); color: white; }
+
+  ul.todos { list-style: none; margin: 0; padding: 0; max-height: 330px; overflow-y: auto; }
+  .todo { display: flex; align-items: center; gap: 12px; padding: 11px 6px; border-bottom: 1px dashed var(--line); }
+  .todo:last-child { border-bottom: 0; }
+  .check {
+    width: 24px; height: 24px; border-radius: 8px; border: 2px solid #b8c2bc; background: white;
+    flex-shrink: 0; display: grid; place-items: center; color: white; font-size: 14px; font-weight: 800;
+  }
+  .todo.done .check { background: var(--sage); border-color: var(--sage); }
+  .todo .text { flex: 1; min-width: 0; font-weight: 500; word-break: break-word; }
+  .todo.done .text { text-decoration: line-through; color: var(--muted); }
+  .tag { font-size: 11px; font-weight: 700; padding: 3px 9px; border-radius: 99px; white-space: nowrap; }
+  .del { background: transparent; color: #b4b9b6; font-size: 20px; line-height: 1; padding: 2px 6px; border-radius: 8px; }
+  .del:hover { background: #fde8e8; color: #c0392b; }
+  .empty { text-align: center; color: var(--muted); padding: 24px 0; font-size: 14px; }
+
+  /* ================= Timetable ================= */
+  .table-scroll { overflow-x: auto; margin: 0 -6px; padding: 0 6px 4px; }
+  table.tt { border-collapse: separate; border-spacing: 6px; min-width: 760px; width: 100%; }
+  .tt th { font-size: 13px; font-weight: 700; color: var(--muted); padding: 6px 4px; text-transform: uppercase; letter-spacing: .5px; }
+  .tt th.today { color: var(--sage); }
+  .tt th.today::after { content: "Today"; display: block; font-size: 10px; background: var(--sage); color: white; border-radius: 99px; padding: 1px 0; margin: 4px auto 0; width: 48px; letter-spacing: .3px; }
+  .tt td { height: 54px; border-radius: 12px; text-align: center; font-size: 14px; font-weight: 700; padding: 4px; outline: none; transition: transform .1s; }
+  .tt td.cell { background: var(--bg); cursor: text; }
+  .tt td.cell:focus { box-shadow: 0 0 0 2px var(--ink); }
+  .tt td.cell:empty::before { content: "+"; color: #c7c1b3; font-weight: 500; }
+  .tt td.time { background: transparent; font-size: 12px; color: var(--muted); font-weight: 600; white-space: nowrap; position: sticky; left: 0; background: var(--card); z-index: 1; }
+  .tt td.now-slot { box-shadow: 0 0 0 3px var(--sage) !important; }
+  .tt td.cell.brk { background: repeating-linear-gradient(45deg, #f6f2ea, #f6f2ea 6px, #efe9de 6px, #efe9de 12px); color: var(--muted); }
+
+  .note { font-size: 13px; color: var(--muted); margin-top: 10px; }
+
+  /* Edit grid mode */
+  .head-btns { display: flex; gap: 6px; flex-shrink: 0; }
+  .head-btns .btn { font-size: 13px; padding: 9px 14px; }
+  .edit-bar { display: none; align-items: center; gap: 8px; flex-wrap: wrap; background: var(--sage-soft); border-radius: 14px; padding: 10px 12px; margin-bottom: 10px; font-size: 13px; }
+  .edit-bar span { flex: 1; min-width: 180px; }
+  .edit-bar .btn { font-size: 13px; padding: 8px 14px; }
+  .editing .edit-bar { display: flex; }
+  .tt .x { display: none; width: 20px; height: 20px; border-radius: 50%; background: #f4d6d1; color: #b03a2e; font-size: 14px; font-weight: 800; line-height: 20px; padding: 0; }
+  .editing .tt .x { display: inline-block; }
+  .tt th .x { margin-left: 4px; vertical-align: middle; }
+  .tt td.time .x { margin-right: 6px; vertical-align: middle; }
+  .editing .tt .hname { border-bottom: 2px dotted var(--sage); padding: 0 2px; cursor: text; }
+  .tt .hname, .tt .tname { outline: none; }
+  .tt .tname { cursor: text; }
+
+  /* Quick subject picker */
+  .picker {
+    position: fixed; z-index: 20; display: none; flex-wrap: wrap; gap: 6px; max-width: 300px;
+    background: white; border: 1px solid var(--line); border-radius: 16px; padding: 10px;
+    box-shadow: 0 12px 30px -8px rgba(34,48,43,.35);
+  }
+  .picker button { padding: 6px 11px; border-radius: 99px; font-size: 13px; font-weight: 700; }
+  .picker button.clear { background: white; border: 1px dashed #c9c2b4; color: var(--muted); }
+
+  /* Subjects manager */
+  .subjects { border-top: 1px dashed var(--line); margin-top: 16px; padding-top: 14px; }
+  .subjects h3 { margin: 0 0 10px; font-size: 15px; }
+  .subchips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+  .subchip { display: inline-flex; align-items: center; gap: 7px; padding: 5px 6px 5px 6px; border-radius: 99px; font-size: 13px; font-weight: 700; }
+  .subchip .swatch { width: 18px; height: 18px; border-radius: 50%; cursor: pointer; border: 2px solid white; box-shadow: 0 0 0 1px rgba(0,0,0,.1); position: relative; overflow: hidden; }
+  .subchip input[type=color], .color-pick input { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; height: 100%; border: 0; padding: 0; }
+  .subchip button { background: transparent; color: inherit; opacity: .55; font-size: 16px; line-height: 1; padding: 0 4px; }
+  .subchip button:hover { opacity: 1; }
+  .add-sub { display: flex; gap: 8px; align-items: center; }
+  .add-sub input[type=text], .add-sub #newSubName { flex: 1; min-width: 0; padding: 10px 14px; border: 1px solid var(--line); border-radius: 14px; background: white; }
+  .add-sub #newSubName:focus { outline: 2px solid var(--sage-soft); border-color: var(--sage); }
+  .color-pick { width: 42px; height: 42px; border-radius: 12px; position: relative; overflow: hidden; flex-shrink: 0; border: 1px solid var(--line); cursor: pointer; }
+
+  /* Toast message */
+  .toast {
+    position: fixed; left: 50%; bottom: 24px; transform: translate(-50%, 120px); background: var(--ink); color: white;
+    padding: 12px 20px; border-radius: 99px; font-weight: 600; transition: transform .3s; z-index: 10; text-align: center;
+  }
+  .toast.show { transform: translate(-50%, 0); }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- ================= HEADER ================= -->
+  <header>
+    <div class="hello">
+      <small id="today"></small>
+      <h1><span id="greet">Good evening</span>, <input id="name" value="Student" aria-label="Your name"> 📚</h1>
+    </div>
+    <div class="countdown">
+      <div class="count-num" id="daysLeft">0</div>
+      <div>
+        <div class="lbl">days to Board Exams</div>
+        <input type="date" id="examDate" value="2027-02-17" aria-label="Exam date">
+      </div>
+    </div>
+  </header>
+
+  <div class="grid-top">
+    <!-- ================= POMODORO TIMER ================= -->
+    <section class="card timer" id="timerCard">
+      <div class="modes">
+        <button data-mode="focus" class="on">Focus 25</button>
+        <button data-mode="short">Break 5</button>
+        <button data-mode="long">Long 15</button>
+      </div>
+
+      <div class="ring">
+        <svg viewBox="0 0 120 120">
+          <circle class="track" cx="60" cy="60" r="54" fill="none" stroke-width="8"/>
+          <circle class="bar" id="bar" cx="60" cy="60" r="54" fill="none" stroke-width="8"
+                  stroke-dasharray="339.3" stroke-dashoffset="0"/>
+        </svg>
+        <div class="ring-text">
+          <div class="big-time" id="clock">25:00</div>
+          <div class="state" id="state">Ready to focus</div>
+        </div>
+      </div>
+
+      <div class="timer-btns">
+        <button class="btn plain" onclick="resetTimer()">Reset</button>
+        <button class="btn primary" id="startBtn" onclick="toggleTimer()">Start</button>
+        <button class="btn plain" onclick="finishSession(true)">Skip</button>
+      </div>
+
+      <div class="dots" id="dots"></div>
+      <div class="focus-total" id="focusTotal"></div>
+    </section>
+
+    <!-- ================= TO-DO LIST ================= -->
+    <section class="card">
+      <div class="card-head">
+        <div><h2>To-do list</h2><div class="sub" id="todoCount"></div></div>
+        <button class="btn plain" onclick="clearDone()" style="font-size:13px">Clear done</button>
+      </div>
+      <div class="progress"><div id="progressBar"></div></div>
+
+      <form class="add-row" onsubmit="addTodo(event)">
+        <input id="todoText" placeholder="e.g. Revise Chapter 3 – Metals" autocomplete="off">
+        <select id="todoSubject"></select>
+        <button class="btn primary" type="submit">Add</button>
+      </form>
+
+      <div class="filters">
+        <button data-f="all" class="on">All</button>
+        <button data-f="active">To do</button>
+        <button data-f="done">Done</button>
+      </div>
+      <ul class="todos" id="todoList"></ul>
+    </section>
+  </div>
+
+  <!-- ================= TIMETABLE ================= -->
+  <section class="card" id="ttCard">
+    <div class="card-head">
+      <div><h2>Weekly timetable</h2>
+        <div class="sub" id="ttHint">Tap a box to pick a subject or type one. It saves automatically.</div></div>
+      <div class="head-btns">
+        <button class="btn soft" id="editBtn" onclick="toggleEdit()">✏️ Edit grid</button>
+        <button class="btn plain" onclick="resetTimetable()">Reset</button>
+      </div>
+    </div>
+
+    <div class="edit-bar">
+      <span>Rename days and times by tapping them. Use <b>×</b> to remove.</span>
+      <button class="btn primary" onclick="addRow()">+ Add row</button>
+      <button class="btn primary" onclick="addCol()">+ Add column</button>
+    </div>
+
+    <div class="table-scroll">
+      <table class="tt" id="tt"></table>
+    </div>
+    <p class="note">The green outline shows what you should be studying right now.</p>
+
+    <!-- Subjects manager -->
+    <div class="subjects">
+      <h3>My subjects</h3>
+      <div class="subchips" id="subjectList"></div>
+      <form class="add-sub" onsubmit="addSubject(event)">
+        <input id="newSubName" placeholder="Add a subject, e.g. Sanskrit" maxlength="20" autocomplete="off">
+        <label class="color-pick" title="Pick a colour"><input type="color" id="newSubColor" value="#d0453b"></label>
+        <button class="btn primary" type="submit">Add</button>
+      </form>
+      <p class="note">Tap a colour dot to change a subject's colour.</p>
+    </div>
+  </section>
+</div>
+
+<div class="picker" id="picker"></div>
+<div class="toast" id="toast"></div>
+
+<script>
+/* =====================================================
+   PART 0: helpers + saving in the browser (localStorage)
+   ===================================================== */
+const $ = id => document.getElementById(id);
+
+// Save and load data. try/catch because some browsers block storage.
+function save(key, value) { try { localStorage.setItem('studydesk_' + key, JSON.stringify(value)); } catch (e) {} }
+function load(key, fallback) {
+  try { const v = localStorage.getItem('studydesk_' + key); return v ? JSON.parse(v) : fallback; }
+  catch (e) { return fallback; }
+}
+
+function toast(msg) {
+  const t = $('toast'); t.textContent = msg; t.classList.add('show');
+  clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('show'), 2600);
+}
+
+/* ---------- Subjects (you can add your own) ---------- */
+// "alias" = other words that mean the same subject, e.g. "chem" -> Science
+const DEFAULT_SUBJECTS = [
+  { name: 'Maths',   color: '#3559b7', alias: 'math' },
+  { name: 'Science', color: '#1f7a4d', alias: 'sci|phy|chem|bio' },
+  { name: 'English', color: '#b5541f', alias: 'eng' },
+  { name: 'Hindi',   color: '#a8325e', alias: 'hin' },
+  { name: 'SST',     color: '#8a5a14', alias: 'sst|social|hist|geo|civic|eco|pol' },
+  { name: 'IT',      color: '#5a3fb0', alias: '\\bit\\b|comp|code|python|html' }
+];
+let subjects = load('subjects', DEFAULT_SUBJECTS);
+$('newSubColor').oninput = e => e.target.parentElement.style.background = e.target.value;
+$('newSubColor').parentElement.style.background = $('newSubColor').value;
+const OTHER = { name: 'Other', color: '#5d6460' };
+
+// Light background made from the subject colour (mixes it with white)
+function softColor(hex, amount = 0.16) {
+  const n = parseInt(hex.slice(1), 16);
+  const mix = c => Math.round(c * amount + 255 * (1 - amount));
+  return `rgb(${mix(n >> 16)}, ${mix((n >> 8) & 255)}, ${mix(n & 255)})`;
+}
+function colorsOf(name) {
+  const s = subjects.find(s => s.name === name) || OTHER;
+  return [softColor(s.color), s.color];
+}
+
+// Which subject does some text belong to? e.g. "chem notes" -> Science
+function subjectOf(text) {
+  const t = text.toLowerCase().trim();
+  if (!t) return null;
+  // Longest names first, so "Computer Science" wins over "Science"
+  const sorted = [...subjects].sort((a, b) => b.name.length - a.name.length);
+  for (const s of sorted) {
+    if (t.includes(s.name.toLowerCase())) return s.name;
+    if (s.alias && new RegExp(s.alias).test(t)) return s.name;
+  }
+  return null;
+}
+
+// Nice ready colours for new subjects
+const PALETTE = ['#d0453b', '#0f8b8d', '#7a5cff', '#c27c0e', '#2d7dd2', '#b8336a', '#3f7d64', '#6b4f3a'];
+
+function addSubject(e) {
+  e.preventDefault();
+  const name = $('newSubName').value.trim();
+  if (!name) return;
+  if (subjects.some(s => s.name.toLowerCase() === name.toLowerCase())) { toast('That subject already exists'); return; }
+  subjects.push({ name, color: $('newSubColor').value });
+  $('newSubName').value = '';
+  $('newSubColor').value = PALETTE[subjects.length % PALETTE.length];
+  $('newSubColor').parentElement.style.background = $('newSubColor').value;
+  saveSubjects();
+  toast('Added ' + name);
+}
+function removeSubject(name) {
+  subjects = subjects.filter(s => s.name !== name);
+  saveSubjects();
+}
+function recolorSubject(name, color) {
+  subjects.find(s => s.name === name).color = color;
+  saveSubjects();
+}
+// Redraw everything that uses subjects
+function saveSubjects() {
+  save('subjects', subjects);
+  fillSubjectSelect(); drawTodos(); drawSubjects();
+  document.querySelectorAll('#tt td.cell').forEach(colourCell);
+}
+
+function fillSubjectSelect() {
+  const sel = $('todoSubject'), keep = sel.value;
+  sel.innerHTML = '';
+  [...subjects, OTHER].forEach(s => sel.add(new Option(s.name, s.name)));
+  if ([...sel.options].some(o => o.value === keep)) sel.value = keep;
+}
+
+// The subject chips under the timetable: change colour or delete
+function drawSubjects() {
+  const box = $('subjectList');
+  box.innerHTML = '';
+  subjects.forEach(s => {
+    const chip = document.createElement('span');
+    chip.className = 'subchip';
+    chip.style.background = softColor(s.color);
+    chip.style.color = s.color;
+    chip.innerHTML = `<label class="swatch" title="Change colour"><input type="color"></label><span class="nm"></span><button title="Remove">×</button>`;
+    chip.querySelector('.nm').textContent = s.name;
+    const pick = chip.querySelector('input');
+    pick.value = s.color;
+    chip.querySelector('.swatch').style.background = s.color;
+    pick.onchange = () => recolorSubject(s.name, pick.value);
+    chip.querySelector('button').onclick = () => removeSubject(s.name);
+    box.appendChild(chip);
+  });
+}
+
+/* =====================================================
+   PART 1: header (greeting, name, exam countdown)
+   ===================================================== */
+function updateHeader() {
+  const now = new Date();
+  const h = now.getHours();
+  $('greet').textContent = h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening';
+  $('today').textContent = now.toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long' });
+
+  const exam = new Date($('examDate').value + 'T00:00');
+  const days = Math.ceil((exam - now) / 86400000);
+  $('daysLeft').textContent = isNaN(days) ? '–' : Math.max(days, 0);
+}
+$('name').value = load("name", "Student");
+$('examDate').value = load('exam', '2027-02-17');
+$('name').addEventListener('input', e => {
+  e.target.style.width = Math.max(e.target.value.length, 3) + 0.5 + 'ch';
+  save('name', e.target.value);
+});
+$('name').style.width = Math.max($('name').value.length, 3) + 0.5 + 'ch';
+$('examDate').addEventListener('change', e => { save('exam', e.target.value); updateHeader(); });
+
+/* =====================================================
+   PART 2: Pomodoro timer
+   25 min focus -> 5 min break, and every 4th break is 15 min
+   ===================================================== */
+const MODES = {
+  focus: { mins: 25, label: 'Focus time' },
+  short: { mins: 5,  label: 'Short break' },
+  long:  { mins: 15, label: 'Long break' }
+};
+const FULL_RING = 339.3;           // circle length = 2 × π × 54
+
+let mode = 'focus';
+let secondsLeft = MODES.focus.mins * 60;
+let endTime = null;                // when the timer will finish (null = paused)
+let tick = null;
+
+// Today's progress (resets each new day)
+let stats = load('stats', {});
+const todayKey = new Date().toDateString();
+if (stats.day !== todayKey) stats = { day: todayKey, sessions: 0, minutes: 0 };
+
+function setMode(m) {
+  pauseTimer();
+  mode = m;
+  secondsLeft = MODES[m].mins * 60;
+  document.querySelectorAll('.modes button').forEach(b => b.classList.toggle('on', b.dataset.mode === m));
+  $('timerCard').classList.toggle('break', m !== 'focus');
+  $('state').textContent = m === 'focus' ? 'Ready to focus' : 'Time to relax';
+  drawTimer();
+}
+document.querySelectorAll('.modes button').forEach(b => b.onclick = () => setMode(b.dataset.mode));
+
+function drawTimer() {
+  const mm = String(Math.floor(secondsLeft / 60)).padStart(2, '0');
+  const ss = String(secondsLeft % 60).padStart(2, '0');
+  $('clock').textContent = mm + ':' + ss;
+  const total = MODES[mode].mins * 60;
+  $('bar').style.strokeDashoffset = FULL_RING * (1 - secondsLeft / total);
+  document.title = endTime ? `${mm}:${ss} · ${MODES[mode].label}` : 'Study Desk – Personal Study Planner';
+}
+
+function toggleTimer() { endTime ? pauseTimer() : startTimer(); }
+
+function startTimer() {
+  // We remember the END time, so the timer stays correct even if the tab sleeps
+  endTime = Date.now() + secondsLeft * 1000;
+  $('startBtn').textContent = 'Pause';
+  $('state').textContent = MODES[mode].label;
+  tick = setInterval(() => {
+    secondsLeft = Math.max(0, Math.round((endTime - Date.now()) / 1000));
+    drawTimer();
+    if (secondsLeft === 0) finishSession(false);
+  }, 250);
+}
+
+function pauseTimer() {
+  clearInterval(tick); tick = null; endTime = null;
+  $('startBtn').textContent = 'Start';
+  if (secondsLeft < MODES[mode].mins * 60) $('state').textContent = 'Paused';
+  drawTimer();
+}
+
+function resetTimer() { setMode(mode); }
+
+// Called when time runs out (or Skip is pressed)
+function finishSession(skipped) {
+  pauseTimer();
+  if (mode === 'focus') {
+    if (!skipped) {
+      stats.sessions++; stats.minutes += MODES.focus.mins; save('stats', stats);
+      beep(); toast('🎉 Great work! Take a break.');
+    }
+    setMode(stats.sessions > 0 && stats.sessions % 4 === 0 ? 'long' : 'short');
+  } else {
+    if (!skipped) { beep(); toast('⏰ Break over. Back to study!'); }
+    setMode('focus');
+  }
+  drawDots();
+}
+
+// Show 4 dots: one fills in for each focus session in the current round
+function drawDots() {
+  const inRound = stats.sessions % 4 === 0 && stats.sessions > 0 && mode === 'long' ? 4 : stats.sessions % 4;
+  $('dots').innerHTML = [0, 1, 2, 3].map(i => `<span class="dot ${i < inRound ? 'done' : ''}"></span>`).join('');
+  const h = Math.floor(stats.minutes / 60), m = stats.minutes % 60;
+  $('focusTotal').textContent = `Today: ${stats.sessions} session${stats.sessions === 1 ? "" : "s"} · ${h ? h + 'h ' : ''}${m}m focused`;
+}
+
+// A soft "ding ding ding" made with the Web Audio API (no sound file needed)
+function beep() {
+  try {
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    [0, 0.35, 0.7].forEach(t => {
+      const osc = ctx.createOscillator(), gain = ctx.createGain();
+      osc.frequency.value = 880; osc.type = 'sine';
+      gain.gain.setValueAtTime(0.0001, ctx.currentTime + t);
+      gain.gain.exponentialRampToValueAtTime(0.4, ctx.currentTime + t + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + t + 0.3);
+      osc.connect(gain).connect(ctx.destination);
+      osc.start(ctx.currentTime + t); osc.stop(ctx.currentTime + t + 0.32);
+    });
+  } catch (e) {}
+}
+
+/* =====================================================
+   PART 3: To-do list
+   ===================================================== */
+let todos = load('todos', [
+  { id: 1, text: 'Maths – Exercise 4.2 (Quadratic equations)', subject: 'Maths', done: true },
+  { id: 2, text: 'Science – Read Chapter 3: Metals & Non-metals', subject: 'Science', done: false },
+  { id: 3, text: 'English – Write letter to the editor', subject: 'English', done: false },
+  { id: 4, text: 'SST – Map work: rivers of India', subject: 'SST', done: false }
+]);
+let filter = 'all';
+
+fillSubjectSelect();
+
+// Pick the subject automatically while typing, e.g. "chem notes" -> Science
+$('todoText').addEventListener('input', e => {
+  const s = subjectOf(e.target.value);
+  if (s) $('todoSubject').value = s;
+});
+
+function addTodo(e) {
+  e.preventDefault();
+  const text = $('todoText').value.trim();
+  if (!text) return;
+  todos.unshift({ id: Date.now(), text, subject: $('todoSubject').value, done: false });
+  $('todoText').value = '';
+  saveTodos();
+}
+
+function toggleTodo(id) {
+  const t = todos.find(t => t.id === id);
+  t.done = !t.done;
+  if (t.done && todos.every(t => t.done)) toast('✅ All tasks done! Amazing.');
+  saveTodos();
+}
+function deleteTodo(id) { todos = todos.filter(t => t.id !== id); saveTodos(); }
+function clearDone()    { todos = todos.filter(t => !t.done); saveTodos(); }
+function saveTodos()    { save('todos', todos); drawTodos(); }
+
+document.querySelectorAll('.filters button').forEach(b => b.onclick = () => {
+  filter = b.dataset.f;
+  document.querySelectorAll('.filters button').forEach(x => x.classList.toggle('on', x === b));
+  drawTodos();
+});
+
+function drawTodos() {
+  const doneCount = todos.filter(t => t.done).length;
+  $('todoCount').textContent = todos.length ? `${doneCount} of ${todos.length} done` : 'Nothing planned yet';
+  $('progressBar').style.width = todos.length ? (doneCount / todos.length * 100) + '%' : '0';
+
+  const shown = todos.filter(t => filter === 'all' || (filter === 'done') === t.done);
+  const list = $('todoList');
+  list.innerHTML = '';
+  if (!shown.length) { list.innerHTML = '<li class="empty">No tasks here 🌿</li>'; return; }
+
+  shown.forEach(t => {
+    const [bg, fg] = colorsOf(t.subject);
+    const li = document.createElement('li');
+    li.className = 'todo' + (t.done ? ' done' : '');
+    li.innerHTML = `
+      <button class="check" aria-label="Mark done">${t.done ? '✓' : ''}</button>
+      <span class="text"></span>
+      <span class="tag" style="background:${bg};color:${fg}"></span>
+      <button class="del" aria-label="Delete">×</button>`;
+    li.querySelector('.text').textContent = t.text;     // safe for any typed text
+    li.querySelector('.tag').textContent = t.subject;
+    li.querySelector('.check').onclick = () => toggleTodo(t.id);
+    li.querySelector('.del').onclick = () => deleteTodo(t.id);
+    list.appendChild(li);
+  });
+}
+
+/* =====================================================
+   PART 4: Weekly timetable
+   You can add/remove/rename columns (days) and rows (times)
+   ===================================================== */
+const DEFAULT_TT = {
+  cols:  ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'],
+  times: ['4:00 – 5:00', '5:00 – 6:00', '6:00 – 6:30', '6:30 – 7:30', '7:30 – 8:30', '9:00 – 9:30'],
+  cells: [
+    ['Maths',   'Science', 'Maths',   'Science', 'Maths',   'Maths test'],
+    ['English', 'SST',     'Hindi',   'SST',     'English', 'Science'],
+    ['Break',   'Break',   'Break',   'Break',   'Break',   'Break'],
+    ['Science', 'Maths',   'Science', 'Maths',   'IT',      'SST'],
+    ['Hindi',   'IT',      'SST',     'English', 'Hindi',   'Revision'],
+    ['Revision','Revision','Revision','Revision','Revision','Free']
+  ]
+};
+const copy = o => JSON.parse(JSON.stringify(o));
+let tt = load('timetable', copy(DEFAULT_TT));
+if (!tt.cols) tt.cols = copy(DEFAULT_TT.cols);          // older saved data had no columns list
+let editing = false;
+
+const DAY_NAMES = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
+// Which column is today? Matches "Mon", "Monday", "mon" ...
+function todayCol() {
+  const d = DAY_NAMES[new Date().getDay()];
+  return tt.cols.findIndex(c => c.toLowerCase().trim().startsWith(d));
+}
+
+function drawTimetable() {
+  const today = todayCol();
+  const table = $('tt');
+  table.innerHTML = '';
+
+  // ---- header row: column names ----
+  const head = table.insertRow();
+  head.appendChild(document.createElement('th'));
+  tt.cols.forEach((name, c) => {
+    const th = document.createElement('th');
+    if (c === today) th.className = 'today';
+    th.innerHTML = '<span class="hname"></span><button class="x" title="Remove this column">×</button>';
+    const span = th.querySelector('.hname');
+    span.textContent = name;
+    span.contentEditable = editing;
+    span.onblur = () => { tt.cols[c] = span.textContent.trim() || 'Day'; saveTT(); drawTimetable(); };
+    span.onkeydown = enterBlurs;
+    th.querySelector('.x').onclick = () => removeCol(c);
+    head.appendChild(th);
+  });
+
+  // ---- one row per time slot ----
+  tt.times.forEach((time, r) => {
+    const row = table.insertRow();
+
+    const tcell = row.insertCell();
+    tcell.className = 'time';
+    tcell.innerHTML = '<button class="x" title="Remove this row">×</button><span class="tname" contenteditable="true"></span>';
+    const tname = tcell.querySelector('.tname');
+    tname.textContent = time;
+    tname.onblur = () => { tt.times[r] = tname.textContent.trim(); saveTT(); markNow(); };
+    tname.onkeydown = enterBlurs;
+    tcell.querySelector('.x').onclick = () => removeRow(r);
+
+    tt.cols.forEach((_, c) => {
+      const td = row.insertCell();
+      td.className = 'cell';
+      td.contentEditable = true;
+      td.dataset.r = r; td.dataset.c = c;
+      td.textContent = tt.cells[r][c] || '';
+      colourCell(td);
+      td.oninput = () => colourCell(td);
+      td.onfocus = () => showPicker(td);
+      td.onblur = () => { hidePicker(); colourCell(td); tt.cells[r][c] = td.textContent.trim(); saveTT(); };
+      td.onkeydown = enterBlurs;
+    });
+  });
+  markNow();
+}
+
+function enterBlurs(e) { if (e.key === 'Enter') { e.preventDefault(); e.target.blur(); } }
+function saveTT() { save('timetable', tt); }
+
+function colourCell(td) {
+  const s = subjectOf(td.textContent);
+  const [bg, fg] = s ? colorsOf(s) : ['', ''];
+  td.style.background = bg; td.style.color = fg;
+  td.classList.toggle('brk', !s && /break|lunch|dinner|rest/i.test(td.textContent));   // striped break box
+}
+
+/* ---- Edit grid: add / remove rows and columns ---- */
+function toggleEdit() {
+  editing = !editing;
+  $('ttCard').classList.toggle('editing', editing);
+  $('editBtn').textContent = editing ? '✓ Done' : '✏️ Edit grid';
+  drawTimetable();
+}
+function addRow() {
+  tt.times.push('New time');
+  tt.cells.push(tt.cols.map(() => ''));
+  saveTT(); drawTimetable();
+}
+function addCol() {
+  tt.cols.push('New');
+  tt.cells.forEach(row => row.push(''));
+  saveTT(); drawTimetable();
+}
+function removeRow(r) {
+  if (tt.times.length === 1) { toast('Keep at least one row'); return; }
+  tt.times.splice(r, 1); tt.cells.splice(r, 1);
+  saveTT(); drawTimetable();
+}
+function removeCol(c) {
+  if (tt.cols.length === 1) { toast('Keep at least one column'); return; }
+  tt.cols.splice(c, 1); tt.cells.forEach(row => row.splice(c, 1));
+  saveTT(); drawTimetable();
+}
+function resetTimetable() {
+  tt = copy(DEFAULT_TT); saveTT(); drawTimetable(); toast('Timetable reset');
+}
+
+/* ---- Quick subject picker that pops up under a box ---- */
+function showPicker(td) {
+  const p = $('picker');
+  p.innerHTML = '';
+  [...subjects.map(s => s.name), 'Break', 'Revision'].forEach(name => {
+    const b = document.createElement('button');
+    b.textContent = name;
+    const [bg, fg] = subjectOf(name) ? colorsOf(subjectOf(name)) : ['#efebe3', '#5d6460'];
+    b.style.background = bg; b.style.color = fg;
+    b.onclick = () => { td.textContent = name; td.blur(); };
+    p.appendChild(b);
+  });
+  const clear = document.createElement('button');
+  clear.textContent = 'Clear'; clear.className = 'clear';
+  clear.onclick = () => { td.textContent = ''; td.blur(); };
+  p.appendChild(clear);
+
+  const r = td.getBoundingClientRect();
+  p.style.display = 'flex';
+  const w = p.offsetWidth;
+  p.style.left = Math.min(Math.max(8, r.left + r.width / 2 - w / 2), innerWidth - w - 8) + 'px';
+  p.style.top = (r.bottom + 8 + p.offsetHeight > innerHeight ? r.top - p.offsetHeight - 8 : r.bottom + 8) + 'px';
+}
+function hidePicker() { $('picker').style.display = 'none'; }
+// Clicking the picker must not take focus away from the box
+$('picker').addEventListener('mousedown', e => e.preventDefault());
+window.addEventListener('scroll', hidePicker, true);
+
+// Outline the box for right now, e.g. Friday 6:45 pm -> Fri, "6:30 – 7:30"
+function markNow() {
+  document.querySelectorAll('.now-slot').forEach(td => td.classList.remove('now-slot'));
+  const c = todayCol();
+  if (c < 0) return;
+  const now = new Date(), mins = now.getHours() * 60 + now.getMinutes();
+  tt.times.forEach((time, r) => {
+    const m = time.match(/(\d{1,2}):(\d{2})\D+(\d{1,2}):(\d{2})/);
+    if (!m) return;
+    // Study times are in the evening, so 1–11 o'clock means pm (12 stays 12)
+    const toMin = (h, mm) => ((+h % 12) + 12) * 60 + +mm;
+    if (mins >= toMin(m[1], m[2]) && mins < toMin(m[3], m[4]))
+      document.querySelector(`td[data-r="${r}"][data-c="${c}"]`)?.classList.add('now-slot');
+  });
+}
+
+/* =====================================================
+   Start everything
+   ===================================================== */
+updateHeader();
+drawTimer();
+drawDots();
+drawTodos();
+drawSubjects();
+drawTimetable();
+setInterval(() => { updateHeader(); markNow(); }, 60000);   // refresh every minute
+</script>
+</body>
+</html>
